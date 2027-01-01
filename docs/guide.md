@@ -56,7 +56,7 @@ Choose **Templates** under Favorites. Each card shows what the template is for a
 
 ![Template cards with example lines for project planning, testing, and field notes](screenshots/templates.png)
 
-**Use template** starts a draft with blank fields in the folder you were working in, or in Unfiled notes if you had no folder open. Give it a title to save it. The example stays out of your library.
+Select **Use template** and choose **Unfiled notes** or a project folder. No location is selected in advance. Select **Start note** to open a draft with blank fields, then give it a title to save it. You can also choose **New folder**, or select a parent and choose **New subfolder**. **Cancel** returns to the preview without creating a note.
 
 To work with an agent, choose **Agent prompt** and **Copy prompt**. Send it to the agent along with your note’s path. Each prompt asks the agent to save updates after every task. The project checklist includes the current and next builds, an update time and a key for seven emoji statuses.
 
@@ -108,9 +108,9 @@ Each pane scrolls and saves independently. Click a pane to use the toolbar or **
 
 Choose **Settings → Open folder** to see the library. Notes are ordinary UTF-8 Markdown files under `%LOCALAPPDATA%\ContextLeaf\Library`. A leading `# Title` names the note. Deleted notes stay in `.trash` as Markdown and can be restored from Settings. The sibling folder `Library.state` holds preferences, favorites and note order. Back up both folders to keep everything.
 
-ContextLeaf watches your library for new and edited Markdown files while it is open. An AI tool can edit the same file you’re viewing. A blue dot shows your own writing and autosave activity. A green dot indicates an external update on a note and on its parent folders, even when collapsed. Click the activity message to jump to the note. ContextLeaf cannot identify the program that wrote a file.
+ContextLeaf watches your library for new and edited Markdown files while it is open. An AI tool can edit the same file you’re viewing. A blue dot shows your own writing and autosave activity. A green dot stays beside an updated note in Projects or Unfiled notes until you open it. Parent folders keep their dots until you open every updated note inside them, even in subfolders. Expanding a folder leaves its updates unread. Click the activity message to jump to the note. ContextLeaf cannot identify the program that wrote a file.
 
-In an open note, each changed line stays highlighted for 27 seconds of visible time, then fades over 0.8 seconds. Scrolling it out of view, switching tabs or minimizing the window pauses its timer. Unseen edits stay marked while the tab remains open, including across later saves. Editing a line yourself clears its highlight. Closing the tab or exiting ContextLeaf ends the review.
+For updates received while ContextLeaf is running, unread line positions survive an app restart. Opening the note clears its dot and gives each changed line 27 seconds of visible time before it fades over 0.8 seconds. Scrolling past a line, switching tabs, minimizing the window or working in another app pauses its timer. Editing a line yourself clears its highlight. Once you open the note, closing its tab ends the review.
 
 Slim marks beside the scrollbar show where changes are waiting. Hover for a preview or click to jump there without moving the caret. Nearby changes can share a mark. Click it again to reach the next group further down the page.
 

@@ -206,11 +206,13 @@ public partial class MainWindow : Window
         if (Active is { } note)
         {
             ShowInWorkspace(note);
+            bool changed = MarkVisibleUpdatesRead();
             if (!note.IsNew && store.SelectedId != note.Id)
             {
                 store.SelectedId = note.Id;
-                Attempt(store.SaveSettings);
+                changed = true;
             }
+            if (changed) Attempt(store.SaveSettings);
         }
         else if (current.Section == Section.Templates) ShowTemplates();
         else if (current.Section != Section.Blank) { RenderBrowser(); BrowseScroll.ScrollToTop(); }

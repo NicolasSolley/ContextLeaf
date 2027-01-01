@@ -285,7 +285,7 @@
                                         Padding="10,8" FontSize="15" Margin="2,0,12,0" Click="TemplateViewClick"/>
                                 <Button x:Name="UseTemplate" Style="{StaticResource Action}" Click="UseTemplateClick" Padding="11,8"
                                         Background="{StaticResource Active}" Foreground="{StaticResource SelectedInk}" FontSize="15"
-                                        FontWeight="SemiBold" Content="Use template" ToolTip="Start a new note with blank fields"/>
+                                        FontWeight="SemiBold" Content="Use template" ToolTip="Choose where to start a new note"/>
                                 <Button x:Name="CopyPrompt" Style="{StaticResource Action}" Click="CopyPromptClick" Padding="11,8"
                                         Background="{StaticResource Active}" Foreground="{StaticResource SelectedInk}" FontSize="15"
                                         FontWeight="SemiBold" Content="Copy prompt" Visibility="Collapsed"/>

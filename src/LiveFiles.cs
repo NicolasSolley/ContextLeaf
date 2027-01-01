@@ -67,8 +67,28 @@ public partial class MainWindow
         }
     }
 
+    private bool IsReading(NotePane? pane) => IsActive && WindowState!=WindowState.Minimized &&
+        pane?.PageScroll.IsVisible==true;
+
+    // A cached tab, a picture covering a note or a minimized window isn't a view.
+    // Recheck on the live tick too, for restored windows and split views.
+    private bool MarkVisibleUpdatesRead()
+    {
+        bool changed=false;
+        foreach (var pane in slots)
+        {
+            if (pane?.Item is not { UnreadLines:not null, Trashed:false } note || !IsReading(pane)) continue;
+            note.UnreadLines=null;
+            PaintActivity(note);
+            changed=true;
+        }
+        if (changed) PaintFolderActivity();
+        return changed;
+    }
+
     private async void ReadUpdates(object? sender, EventArgs e)
     {
+        if (MarkVisibleUpdatesRead()) Attempt(store.SaveSettings);
         long now = Environment.TickCount64;
         foreach (var note in activity.Where(p => p.Value.Until <= now || p.Key.Trashed).Select(p => p.Key).ToArray())
         {
@@ -150,7 +170,7 @@ public partial class MainWindow
         }
         bool relist = known == null || renamed || Search.Text.Length != 0;
         string? oldTitle = known?.Title;
-        var note = store.ApplyDisk(disk,known);
+        var note = store.ApplyDisk(disk,known,unread:!IsReading(pane));
         pane?.RefreshFromDisk();
         Attempt(store.SaveSettings);
         RefreshLibrary(false,true,orderOnly:!relist && oldTitle==note.Title);
@@ -168,7 +188,7 @@ public partial class MainWindow
         var original = pane.Item!;
         if (TextMerge.TryMerge(original.Markdown,edit.Draft,edit.Disk.Markdown,out string merged))
         {
-            store.CommitMerge(original,edit.Disk,merged);
+            store.CommitMerge(original,edit.Disk,merged,unreadFrom:IsReading(pane) ? null : edit.Draft);
             pane.AcceptMerge();
             RefreshBreadcrumb();
             RefreshLibrary(false,true);
@@ -199,6 +219,7 @@ public partial class MainWindow
         int duration = kind switch { Activity.Saved => 2050, Activity.Editing => 3500, _ => 8000 };
         activity[note] = new Pulse(kind,Environment.TickCount64 + duration);
         PaintActivity(note);
+        if (note.UnreadLines!=null && note.Folder!=store.Projects) PaintFolderActivity();
         ShowLatestStatus();
     }
 
@@ -222,12 +243,11 @@ public partial class MainWindow
     private void PaintFolderActivity()
     {
         if (folderSignals.Count==0) return;
-        // Work from the notes, not the visible rows. A collapsed folder may
-        // contain several updated notes whose indicators expire independently.
+        // Include unread descendants of collapsed folders.
         var updated = new HashSet<NoteFolder>();
-        foreach (var (note,pulse) in activity)
+        foreach (var note in store.Notes)
         {
-            if (note.Trashed || pulse.Kind is not (Activity.External or Activity.Merged)) continue;
+            if (note.Trashed || note.UnreadLines==null) continue;
             for (var parent=note.Folder; parent.Parent!=null; parent=parent.Parent)
                 if (!updated.Add(parent)) break;
         }
@@ -236,7 +256,7 @@ public partial class MainWindow
             bool lit=updated.Contains(folder);
             if (lit==(indicator.Dot.Visibility==Visibility.Visible)) continue;
             indicator.Dot.Visibility=lit ? Visibility.Visible : Visibility.Collapsed;
-            AutomationProperties.SetItemStatus(indicator.Row,lit ? "Contains an externally updated note" : "");
+            AutomationProperties.SetItemStatus(indicator.Row,lit ? "Contains unread updates" : "");
         }
     }
 
@@ -244,16 +264,21 @@ public partial class MainWindow
     {
         var row = NoteRows(false).FirstOrDefault(b => b.DataContext == note);
         if (row != null) PaintActivity(row,note);
-        if (note.Folder!=store.Projects) PaintFolderActivity();
     }
 
     private void PaintActivity(Button button,Note note)
     {
         var dot = (Ellipse)((Grid)((DockPanel)button.Content).Children[0]).Children[1];
-        bool show = activity.TryGetValue(note,out var pulse) && !marked.Contains(note);
+        bool unread = note.UnreadLines!=null && !note.Trashed;
+        string title = note.Folder == store.Projects ? note.Title : note.Folder.Breadcrumb + "  ›  " + note.Title;
+        button.ToolTip = unread ? title + "\nUnread update" : title;
+        bool local = activity.TryGetValue(note,out var pulse) && pulse.Kind is Activity.Editing or Activity.Saved;
+        bool selected = marked.Contains(note);
+        bool show = unread || (local && !selected);
         dot.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        if (show) dot.Fill = ColorBrush(pulse!.Kind is Activity.External or Activity.Merged ? "FileChanged" : "Accent");
-        AutomationProperties.SetItemStatus(button,show ? StatusText(pulse!.Kind) : marked.Contains(note) ? "Selected" : "");
+        if (show) dot.Fill = ColorBrush(unread ? "FileChanged" : "Accent");
+        AutomationProperties.SetItemStatus(button,unread ? (selected ? "Selected, unread update" : "Unread update") :
+            selected ? "Selected" : local ? StatusText(pulse!.Kind) : "");
     }
 
     private void ShowLatestStatus()

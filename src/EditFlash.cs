@@ -12,7 +12,6 @@ namespace Notes;
 public sealed class EditFlash : FrameworkElement
 {
     private const int ReadMs=27_000, FadeMs=800;
-    private readonly record struct Change(int Line,int Start,int End);
     private sealed class Edit(int start,int end,string author)
     {
         public readonly int Start=start, End=end;
@@ -57,11 +56,21 @@ public sealed class EditFlash : FrameworkElement
         clock.Tick+=(_,_)=>Refresh();
         Loaded+=(_,_)=>{
             window=Window.GetWindow(this);
-            if(window!=null) window.StateChanged+=WindowChanged;
+            if(window!=null)
+            {
+                window.StateChanged+=WindowChanged;
+                window.Activated+=WindowChanged;
+                window.Deactivated+=WindowChanged;
+            }
             Schedule(true);
         };
         Unloaded+=(_,_)=>{
-            if(window!=null) window.StateChanged-=WindowChanged;
+            if(window!=null)
+            {
+                window.StateChanged-=WindowChanged;
+                window.Activated-=WindowChanged;
+                window.Deactivated-=WindowChanged;
+            }
             window=null;
             Pause();
         };
@@ -89,12 +98,14 @@ public sealed class EditFlash : FrameworkElement
 
     private void Pause()
     {
-        clock.Stop();
-        long now=Environment.TickCount64;
-        foreach(var row in visible)
-            if(row.Reading) row.Elapsed+=now-lastTick;
+        if(clock.IsEnabled)
+        {
+            clock.Stop();
+            long now=Environment.TickCount64;
+            foreach(var row in visible)
+                if(row.Reading) row.Elapsed+=now-lastTick;
+        }
         visible.Clear();
-        lastTick=now;
     }
 
     internal void Clear()
@@ -155,7 +166,9 @@ public sealed class EditFlash : FrameworkElement
             if(!row.Reading) continue;
             next=Math.Min(next,row.Elapsed<ReadMs ? ReadMs-row.Elapsed : 33);
         }
-        if(next!=long.MaxValue)
+        // Keep changes visible alongside another app, but only charge reading
+        // time while the reader is in this window.
+        if(next!=long.MaxValue && window?.IsActive==true)
         {
             lastTick=Environment.TickCount64;
             clock.Interval=TimeSpan.FromMilliseconds(Math.Max(1,next));
@@ -207,57 +220,6 @@ public sealed class EditFlash : FrameworkElement
         }
     }
 
-    // Match unchanged lines as anchors. Inserted lines do not light up the
-    // remainder of the page, even with several disjoint edits in a single save.
-    private static IEnumerable<Change> Compare(string[] old,string[] next,int[] carry)
-    {
-        int first=0, a=old.Length, b=next.Length;
-        while(first<a && first<b && old[first]==next[first]) { carry[first]=first; first++; }
-        if(first==a && first==b) yield break;
-        while(a>first && b>first && old[a-1]==next[b-1]) { a--; b--; carry[b]=a; }
-        if(first==b)
-        {
-            if(next.Length>0)
-            {
-                int line=Math.Min(first,next.Length-1);
-                int at=first==next.Length ? next[line].Length : 0;
-                yield return new(line,at,at);
-            }
-            yield break;
-        }
-        var anchors=new Dictionary<string,Queue<int>>();
-        for(int i=first;i<a;i++)
-        {
-            if(!anchors.TryGetValue(old[i],out var positions)) anchors[old[i]]=positions=new();
-            positions.Enqueue(i);
-        }
-        int prev=first, start=first;
-        for(int i=first;i<=b;i++)
-        {
-            int anchor=a;
-            if(i<b)
-            {
-                if(!anchors.TryGetValue(next[i],out var positions)) continue;
-                while(positions.Count>0 && positions.Peek()<prev) positions.Dequeue();
-                if(positions.Count==0) continue;
-                anchor=positions.Dequeue();
-                carry[i]=anchor;
-            }
-            for(int j=start;j<i;j++)
-            {
-                if(i-start==anchor-prev)
-                {
-                    var diff=TextMerge.Difference(old[prev+j-start],next[j]);
-                    yield return new(j,diff.Start,diff.Start+diff.Insert.Length);
-                }
-                else yield return new(j,0,next[j].Length);
-            }
-            prev=anchor+1;
-            start=i+1;
-        }
-    }
-
-
     internal void Show(TextBox box,string before,string? name) =>
         Update(box,null,before.Split('\n'),box.Text.Split('\n'),name);
 
@@ -269,28 +231,59 @@ public sealed class EditFlash : FrameworkElement
     internal void Show(NoteEditor editor,TextBox nameBox,string[] before,string? name) =>
         Update(editor,nameBox,before,Snapshot(editor,nameBox),name);
 
+    private static int[] MarkdownMap(NoteEditor editor,string[] markdown)
+    {
+        int first=markdown[0].StartsWith("# ",StringComparison.Ordinal) ?
+            (markdown.Length>1 && markdown[1].TrimEnd('\r').Length==0 ? 2 : 1) : 0;
+        return [first==0 ? -1 : 0, ..editor.MarkdownLines(first)];
+    }
+
+    private static int FormattedLine(int[] map,int line)
+    {
+        int index=Array.BinarySearch(map,line);
+        return index>=0 ? index : Math.Min(~index,map.Length-1);
+    }
+
+    // A closed note has no editor to receive the live diff. Recreate its
+    // pending marks once the requested view has loaded, with fresh timers.
+    internal void Restore(Note note,TextBox box,NoteEditor editor,TextBox nameBox,bool sourceMode)
+    {
+        if(note.UnreadLines is not { Length:>0 } lines) return;
+        var markdown=note.Markdown.ReplaceLineEndings("\n").Split('\n');
+        var map=sourceMode ? null : MarkdownMap(editor,markdown);
+        var snapshot=sourceMode ? box.Text.Split('\n') : Snapshot(editor,nameBox);
+        const string author="External edit";
+        foreach(int line in lines)
+        {
+            if(line<0 || line>=markdown.Length) continue;
+            int row=map==null ? line : FormattedLine(map,line);
+            if(row<0 || row>=snapshot.Length) continue;
+            int end=sourceMode ? snapshot[row].TrimEnd('\r').Length : snapshot[row].Length-1;
+            edits[row]=new Edit(0,end,author);
+        }
+        if(edits.Count==0) return;
+        previous=snapshot;
+        owner=sourceMode ? box : editor;
+        title=sourceMode ? null : nameBox;
+        AutomationProperties.SetName(this,author);
+        Visibility=Visibility.Visible;
+        Schedule(true);
+    }
+
     internal void SwitchView(TextBox box,NoteEditor editor,TextBox nameBox,bool sourceMode)
     {
         if(edits.Count==0) return;
         Pause();
         var markdown=box.Text.Split('\n');
-        int first=markdown[0].StartsWith("# ",StringComparison.Ordinal) ?
-            (markdown.Length>1 && markdown[1].TrimEnd('\r').Length==0 ? 2 : 1) : 0;
         // Formatted paragraphs can absorb a blank line and hide Markdown syntax.
         // Use the rendered line if the exact fragment is only present in one view.
-        int[] map=[first==0 ? -1 : 0, ..editor.MarkdownLines(first)];
+        var map=MarkdownMap(editor,markdown);
         var next=sourceMode ? markdown : Snapshot(editor,nameBox);
         var moved=new Dictionary<int,Edit>();
         foreach(var (line,edit) in edits)
         {
             if(edit.Rows.Count!=0 && edit.Rows.All(r=>r.Done)) continue;
-            int to;
-            if(sourceMode) to=line<map.Length ? map[line] : -1;
-            else
-            {
-                to=Array.BinarySearch(map,line);
-                if(to<0) to=Math.Min(~to,map.Length-1);
-            }
+            int to=sourceMode ? (line<map.Length ? map[line] : -1) : FormattedLine(map,line);
             if(to<0 || to>=next.Length) continue;
             string fromText=sourceMode ? previous[line][1..] : previous[line];
             string toText=sourceMode ? next[to].TrimEnd('\r') : next[to][1..];
@@ -323,7 +316,7 @@ public sealed class EditFlash : FrameworkElement
         var carry=new int[after.Length];
         Array.Fill(carry,-1);
         var updated=new Dictionary<int,Edit>();
-        foreach(var change in Compare(before,after,carry))
+        foreach(var change in TextMerge.CompareLines(before,after,carry))
         {
             if(author==null) continue;
             int start=change.Start, end=change.End;

@@ -102,8 +102,6 @@ public partial class MainWindow
 
     private void UseTemplateClick(object sender, RoutedEventArgs e)
     {
-        if (current.Template is not { } template) return;
-        var folder = templateFolder != null && store.Folders.Contains(templateFolder) ? templateFolder : store.Projects;
-        StartDraft(folder, template.Starter.ReplaceLineEndings("\n"));
+        if (current.Template != null) AskFolder(FolderAction.Template, store.Projects);
     }
 }

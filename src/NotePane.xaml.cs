@@ -114,12 +114,14 @@ public partial class NotePane : UserControl
         loading = true;
         try
         {
-            if (Item != note) { ClosePicture(); Changes.Clear(); PageScroll.ScrollToTop(); }
+            bool opening = Item != note;
+            if (opening) { ClosePicture(); Changes.Clear(); PageScroll.ScrollToTop(); }
             Item = note;
             UpdateTitle();
             Page.Visibility = sourceMode ? Visibility.Collapsed : Visibility.Visible;
             SourcePage.Visibility = sourceMode ? Visibility.Visible : Visibility.Collapsed;
             LoadDocument(note);
+            if (opening) Changes.Restore(note,Source,Editor,NameBox,sourceMode);
         }
         finally { loading = false; }
     }

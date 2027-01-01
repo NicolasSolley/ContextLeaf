@@ -31,7 +31,8 @@ public sealed class LibraryPanel : StackPanel
 
 public partial class MainWindow
 {
-    private enum FolderAction { Create, Rename, Remove, Move }
+    private enum FolderAction { Create, Rename, Remove, Move, Template }
+    private NoteTemplate? destinationTemplate;
     private FolderAction folderAction;
     private NoteFolder? dialogFolder;
     private Note? movingNote, draggedNote;
@@ -350,13 +351,12 @@ public partial class MainWindow
         var icon = new TextBlock { Style = UiStyle("IconLabel"), Text = note.Favorite ? "\uE735" : "\uE8A1",
             Foreground = ColorBrush(selected ? "Accent" : "DimIcon") };
         row.Children.Add(ActivityIcon(icon, out _));
-        var button = new Button { Style = UiStyle("SideButton"), Content = row, ToolTip = note.Title,
+        var button = new Button { Style = UiStyle("SideButton"), Content = row,
             Height = double.NaN, MinHeight = 40, Padding = new Thickness(16.09,5,5,5),
             Margin = new Thickness(13.4 + Indent(depth),0,13.4,3),
             Tag = selected ? "Selected" : null, DataContext = note };
         if (note.Folder != store.Projects)
         {
-            button.ToolTip = note.Folder.Breadcrumb + "  ›  " + note.Title;
             DelayPathTooltip(button);
             button.FontSize = 16;
             icon.Width = 26;
@@ -452,41 +452,50 @@ public partial class MainWindow
         if (!SaveCurrent()) return;
         HideNotice();
         folderAction = action;
-        dialogFolder = folder;
+        bool template = action == FolderAction.Template;
+        if (template) destinationTemplate = current.Template;
+        dialogFolder = template ? null : folder;
         movingNote = note;
-        bool move = action == FolderAction.Move;
+        bool picking = action is FolderAction.Move or FolderAction.Template;
         bool naming = action is FolderAction.Create or FolderAction.Rename;
         (FolderHeading.Text, FolderSubmit.Content) = action switch {
-            FolderAction.Create => (folder == store.Projects ? "New folder" : "New subfolder", note == null ? "Create" : "Create and move"),
+            FolderAction.Template => ("Choose where to save", "Start note"),
+            FolderAction.Create => (folder == store.Projects ? "New folder" : "New subfolder",
+                destinationTemplate != null ? "Create and use" : note == null ? "Create" : "Create and move"),
             FolderAction.Rename => ("Rename folder", "Rename"),
             FolderAction.Remove => ("Remove empty folder?", "Remove"),
             _ => ("Move note to folder", "Move")
         };
-        FolderLocation.Text = move ? note!.Title : folder.Breadcrumb;
+        FolderLocation.Text = template ? destinationTemplate!.Name : action == FolderAction.Move ? note!.Title : folder.Breadcrumb;
         FolderLocation.ToolTip = FolderLocation.Text;
         FolderInputBorder.Visibility = naming ? Visibility.Visible : Visibility.Collapsed;
         FolderInput.Text = action == FolderAction.Rename ? folder.Name : "";
         FolderError.Visibility = Visibility.Collapsed;
-        FolderSubmit.IsEnabled = !move && (!naming || !string.IsNullOrWhiteSpace(FolderInput.Text));
+        FolderSubmit.IsEnabled = !picking && (!naming || !string.IsNullOrWhiteSpace(FolderInput.Text));
         MoveList.Children.Clear();
-        MakeDestination.Visibility = Destinations.Visibility = move ? Visibility.Visible : Visibility.Collapsed;
+        MakeDestination.Content = "New folder";
+        MakeDestination.Visibility = Destinations.Visibility = picking ? Visibility.Visible : Visibility.Collapsed;
         FolderOverlay.Visibility = Visibility.Visible;
-        if (move)
+        if (picking)
         {
+            Destinations.ScrollToTop();
             Button? selected = null;
             foreach (var candidate in store.Folders.OrderBy(f => f.RelativePath, StringComparer.CurrentCultureIgnoreCase)
                 .Prepend(store.Projects))
             {
-                var caption = new TextBlock { Text = candidate.Breadcrumb, TextTrimming = TextTrimming.CharacterEllipsis };
+                var path = candidate == store.Projects ? "Unfiled notes" : candidate.Breadcrumb;
+                var caption = new TextBlock { Text = path, TextTrimming = TextTrimming.CharacterEllipsis };
                 var choice = new Button { Content = caption, Style = UiStyle("SideButton"), FontSize = 15,
-                    ToolTip = candidate.Breadcrumb, Height = 37, Margin = new Thickness(0, 1, 5, 1), DataContext = candidate };
+                    ToolTip = path, Height = 37, Margin = new Thickness(0, 1, 5, 1), DataContext = candidate };
+                AutomationProperties.SetName(choice, path);
                 choice.Click += (_, _) =>
                 {
                     if (selected != null) selected.Tag = null;
                     dialogFolder = candidate;
                     selected = choice;
                     choice.Tag = "Selected";
-                    FolderSubmit.IsEnabled = candidate != note!.Folder;
+                    FolderSubmit.IsEnabled = template || candidate != note!.Folder;
+                    MakeDestination.Content = candidate == store.Projects ? "New folder" : "New subfolder";
                 };
                 choice.MouseDoubleClick += (_, _) =>
                 {
@@ -494,9 +503,9 @@ public partial class MainWindow
                         SubmitFolder(FolderSubmit, new RoutedEventArgs());
                 };
                 MoveList.Children.Add(choice);
-                if (candidate == folder) { selected = choice; choice.Tag = "Selected"; }
+                if (!template && candidate == folder) { selected = choice; choice.Tag = "Selected"; }
             }
-            selected?.Focus();
+            (selected ?? (Button)MoveList.Children[0]).Focus();
             selected?.BringIntoView();
         }
         else if (naming) { FolderInput.Focus(); FolderInput.SelectAll(); }
@@ -513,7 +522,7 @@ public partial class MainWindow
 
     private void CancelFolder(object sender, RoutedEventArgs e) => CloseFolderDialog();
     private void CreateDestination(object sender, RoutedEventArgs e) =>
-        AskFolder(FolderAction.Create, dialogFolder!, movingNote);
+        AskFolder(FolderAction.Create, dialogFolder ?? store.Projects, movingNote);
 
     private void CloseFolderDialog()
     {
@@ -521,7 +530,10 @@ public partial class MainWindow
         MoveList.Children.Clear();
         movingNote = null;
         dialogFolder = null;
-        if (Active != null) FocusDocument(); else Add.Focus();
+        if (destinationTemplate != null) UseTemplate.Focus();
+        else if (Active != null) FocusDocument();
+        else Add.Focus();
+        destinationTemplate = null;
     }
 
     private void SubmitFolder(object sender, RoutedEventArgs e)
@@ -551,7 +563,13 @@ public partial class MainWindow
             if (FolderInputBorder.IsVisible) { FolderInput.Focus(); FolderInput.SelectAll(); }
             return;
         }
+        var template = destinationTemplate;
         CloseFolderDialog();
+        if (template != null)
+        {
+            StartDraft(folder, template.Starter.ReplaceLineEndings("\n"));
+            return;
+        }
         if (note != null) { MoveNote(note, folder); return; }
         ExpandPath(folder);
         RefreshFolders();

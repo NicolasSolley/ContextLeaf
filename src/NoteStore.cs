@@ -37,6 +37,8 @@ public sealed class Note
     internal string DisplayTitle => NeedsTitle ? "Untitled" : Title;
     internal string SavedTitle = "", SavedBody = "";
     internal DateTime Stamp;
+    // Null means read. An empty array is an update with no known line positions.
+    internal int[]? UnreadLines;
     public string? LastEditor { get; internal set; }
 }
 
@@ -44,7 +46,7 @@ public sealed class Note
 public sealed class NoteStore
 {
     private sealed record Entry(string File, string Id, DateTime Created, bool Favorite, string? RestoreFolder=null,
-        DateTime? EditedUtc=null, string? LastEditor=null);
+        DateTime? EditedUtc=null, string? LastEditor=null, int[]? UnreadLines=null);
     private sealed class Index
     {
         public List<Entry> Items { get; set; } = [];
@@ -88,9 +90,17 @@ public sealed class NoteStore
             File.Move(legacy,StateFile);
         bool fresh = !File.Exists(StateFile);
         Index index = new();
+        bool indexed = false;
         if (!fresh)
         {
-            try { index = JsonSerializer.Deserialize<Index>(File.ReadAllText(StateFile)) ?? new(); }
+            try
+            {
+                if (JsonSerializer.Deserialize<Index>(File.ReadAllText(StateFile)) is { } saved)
+                {
+                    index = saved;
+                    indexed = true;
+                }
+            }
             catch (JsonException) { File.Copy(StateFile, StateFile+"."+Guid.NewGuid().ToString("N")+".bak"); }
         }
         ZoomPercent = Math.Clamp(index.ZoomPercent, 50, 200);
@@ -120,7 +130,7 @@ public sealed class NoteStore
             if (entry?.File != null && paths.Remove(entry.File,out var path))
                 ReadNote(path.File, path.Folder,entry);
         }
-        foreach (var path in paths.Values.OrderByDescending(p=>File.GetLastWriteTimeUtc(p.File))) ReadNote(path.File,path.Folder,null);
+        foreach (var path in paths.Values.OrderByDescending(p=>File.GetLastWriteTimeUtc(p.File))) ReadNote(path.File,path.Folder,null,added:indexed);
         if (fresh && Notes.Count == 0 && Folders.Count==0)
         {
             foreach (var (title,body,date) in SampleNotes.Examples)
@@ -158,7 +168,7 @@ public sealed class NoteStore
         return (title,raw[..(raw.Length-end.Length)],prefix,end);
     }
 
-    private void ReadNote(string path, NoteFolder folder, Entry? entry)
+    private void ReadNote(string path, NoteFolder folder, Entry? entry, bool added=false)
     {
         string markdown=File.ReadAllText(path,Utf8);
         var (title,raw,_,_)=Split(markdown,path);
@@ -169,8 +179,15 @@ public sealed class NoteStore
             Favorite=entry?.Favorite ?? false, Created=entry?.Created ?? File.GetCreationTime(path),
             Modified=File.GetLastWriteTime(path), Stamp=File.GetLastWriteTimeUtc(path)
         };
-        if (entry?.EditedUtc is { } savedStamp)
-            note.LastEditor = savedStamp==note.Stamp ? entry.LastEditor : "External edit";
+        bool changed = entry?.EditedUtc is { } savedStamp && savedStamp!=note.Stamp;
+        note.LastEditor = added || changed ? "External edit" : entry?.LastEditor;
+        if (!note.Trashed)
+        {
+            // A file modified while closed can have different lines at the same
+            // positions. Keep its dot but don't paint stale ranges onto new text.
+            note.UnreadLines = added ? TextMerge.UnreadLines(null,markdown,null) :
+                changed ? [] : entry?.UnreadLines;
+        }
         if (note.Trashed && !string.IsNullOrEmpty(entry?.RestoreFolder))
             note.Folder=Folders.FirstOrDefault(f=>f.RelativePath.Equals(entry.RestoreFolder,StringComparison.OrdinalIgnoreCase))??Projects;
         if (Guid.TryParseExact(entry?.Id,"N",out _) && !Notes.Any(n=>n.Id==entry.Id)) note.Id=entry.Id;
@@ -229,9 +246,11 @@ public sealed class NoteStore
         note.FileName = Path.GetFileName(path);
     }
 
-    internal Note ApplyDisk(DiskNote disk, Note? existing)
+    internal Note ApplyDisk(DiskNote disk, Note? existing, bool unread=false)
     {
         var note = existing ?? new Note { Created = File.GetCreationTime(disk.Path) };
+        if (unread)
+            note.UnreadLines = TextMerge.UnreadLines(existing?.Markdown,disk.Markdown,note.UnreadLines);
         Retarget(note,disk.Path);
         var (title,body,_,_) = Split(disk.Markdown,disk.Path);
         note.Title = note.SavedTitle = title;
@@ -244,11 +263,12 @@ public sealed class NoteStore
         return note;
     }
 
-    internal void CommitMerge(Note note, DiskNote disk, string markdown, string editor = "You + external edit")
+    internal void CommitMerge(Note note, DiskNote disk, string markdown, string editor = "You + external edit", string? unreadFrom=null)
     {
         if (disk.Markdown != markdown)
             AtomicWrite(disk.Path,markdown,true,disk.Markdown);
         ApplyDisk(new DiskNote(disk.Path,markdown,File.GetLastWriteTimeUtc(disk.Path)),note);
+        if (unreadFrom!=null) note.UnreadLines=TextMerge.UnreadLines(unreadFrom,markdown,note.UnreadLines);
         note.LastEditor=editor;
         SaveSettings();
     }
@@ -258,7 +278,7 @@ public sealed class NoteStore
     internal Note KeepBoth(Note original, ConcurrentEdit edit)
     {
         var draft = SaveDraft(original.Title,edit.Draft);
-        ApplyDisk(edit.Disk,original);
+        ApplyDisk(edit.Disk,original,unread:true);
         if (SelectedId == original.Id) SelectedId = draft.Id;
         return draft;
     }
@@ -485,6 +505,7 @@ public sealed class NoteStore
         File.Move(PathFor(note),Path.Combine(folder,file));
         bool restoring=note.Trashed;
         note.Trashed=trash;
+        if (trash) note.UnreadLines=null;
         note.Folder=destination;
         note.FileName=file;
         if (trash && note.Id==SelectedId) SelectedId=Notes.FirstOrDefault(n=>!n.Trashed)?.Id ?? "";
@@ -499,7 +520,7 @@ public sealed class NoteStore
             LightMode=LightMode, Corners=Corners,
             ExpandedFolders=Folders.Where(f=>f.Expanded).Select(f=>f.RelativePath).ToList(),
             Items=Notes.Select(n=>new Entry(Path.GetRelativePath(Root,PathFor(n)),n.Id,n.Created,n.Favorite,
-                n.Trashed?n.Folder.RelativePath:null,n.Stamp,n.LastEditor)).ToList() };
+                n.Trashed?n.Folder.RelativePath:null,n.Stamp,n.LastEditor,n.UnreadLines)).ToList() };
         AtomicWrite(StateFile,JsonSerializer.Serialize(index),true);
     }
 

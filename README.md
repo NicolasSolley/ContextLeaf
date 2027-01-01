@@ -40,7 +40,7 @@ Open **Templates** to browse 13 examples with copyable prompts. Two work particu
 - **Project spec** records who the work is for, what’s in scope and how to check the result. Its [agent prompt](docs/templates/project-spec-prompt.md) asks the agent to review it after each task and update it when decisions change. [Blank spec](docs/templates/project-spec.md) · [Example](docs/templates/project-spec-example.md)
 - **Project checklist** tracks what needs a decision, what’s being built, what’s in testing and what’s actually delivered. Its prompt asks for a saved update after every task. Match requirement IDs across the two notes so each task points back to a goal.
 
-Choose **Use template** to start a draft. Once it has a title, **Ctrl+Shift+C** copies the file path. Send that path with the template’s **Agent prompt** when you want help with that particular note.
+Choose **Use template**, pick a folder or **Unfiled notes**, then select **Start note**. Once it has a title, **Ctrl+Shift+C** copies the file path. Send that path with the template’s **Agent prompt** when you want help with that particular note.
 
 | Template gallery | Live changes |
 | --- | --- |

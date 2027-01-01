@@ -169,6 +169,45 @@ internal static class StorageTests
         CheckMarkdownOnly(root);
     }
 
+    private static void TestUnreadUpdates(string root)
+    {
+        var store=new NoteStore(root);
+        var folder=store.CreateFolder("Planning",store.CreateFolder("Studio"));
+        var note=store.Create("Review",folder);
+        string file=store.PathFor(note);
+        string source="# Review\n\nFirst\nSecond\nThird\n";
+        store.SaveMarkdown(note,source);
+        Check(note.UnreadLines==null,"Local creation and autosave start read");
+        void Update(string next)
+        {
+            File.WriteAllText(file,next);
+            store.ApplyDisk(store.ReadDisk(file),note,unread:true);
+            store.SaveSettings();
+        }
+        Update(source.Replace("Third","Updated detail"));
+        Check(note.UnreadLines is [4],"Only changed lines are pending");
+        Update(note.Markdown.Replace("First","Added\nFirst").ReplaceLineEndings("\r\n"));
+        Check(note.UnreadLines is [2,5],"Earlier edits follow inserted lines across multiple external saves");
+        string text=File.ReadAllText(file);
+        store=new NoteStore(root);
+        note=store.FindFile(file)!;
+        Check(note.UnreadLines is [2,5],"Unread marks survive reopening the library");
+        Check(!File.ReadAllText(Path.Combine(root+".state","preferences.json")).Contains("Updated detail"),
+            "Review positions keep note text out of preferences");
+        store.MoveTo(note,store.Projects);
+        file=store.PathFor(note);
+        Check(note.UnreadLines is [2,5],"Moving a note is not reading it");
+        note.UnreadLines=null;
+        store.SaveSettings();
+        Check(new NoteStore(root).FindFile(file)!.UnreadLines==null && File.ReadAllText(file)==text,
+            "Acknowledging updates survives restart and leaves the file intact");
+        Update(text.Replace("Second","New review"));
+        store.Trash(note);
+        store.Restore(note);
+        Check(note.UnreadLines==null,"Trashing clears unread state");
+        CheckMarkdownOnly(root);
+    }
+
     private static void TestMigration(string root)
     {
         Directory.CreateDirectory(root);
@@ -394,6 +433,7 @@ internal static class StorageTests
         TestFolders(Path.Combine(scratch,"Folders"));
         TestSource(Path.Combine(scratch,"Raw"));
         TestLiveChanges(Path.Combine(scratch,"Live"));
+        TestUnreadUpdates(Path.Combine(scratch,"Unread"));
         TestNewNotes(Path.Combine(scratch,"New notes"));
         TestImport(scratch);
         TestTemplates(Path.Combine(scratch,"Templates"));
