@@ -9,7 +9,7 @@
     <AssemblyName>ContextLeaf</AssemblyName>
     <ApplicationIcon>Notes.ico</ApplicationIcon>
     <Product>ContextLeaf</Product>
-    <Version>0.2.25</Version>
+    <Version>0.2.26</Version>
     <Description>ContextLeaf local notebook for Windows</Description>
   </PropertyGroup>
   <ItemGroup>

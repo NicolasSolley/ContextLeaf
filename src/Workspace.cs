@@ -28,6 +28,7 @@ public partial class MainWindow
         var pane = new NotePane { CopyText = text => Attempt(() => copyText(text)) };
         pane.Editor.SpellCheck.IsEnabled = store.SpellCheck;
         pane.Editor.LinkClicked += url => OpenLink(pane,url);
+        pane.PictureScroll.IsVisibleChanged += (_, _) => { if (pane == focusedPane) UpdateZoomBar(); };
         pane.SetZoom(store.ZoomPercent / 100d);
         pane.Changed += () =>
         {

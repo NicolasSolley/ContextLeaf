@@ -72,7 +72,7 @@ Use the copy icon next to the view switch or press **Ctrl+Shift+C** to copy the 
 
 In formatted view, click a local picture link to preview the image. The picture opens inside the note’s pane. Click the picture to switch between fitting the window and full size. Click the note name beside the picture to return to your place. The **×** beside the picture closes the preview. A link to another Markdown file in your library opens that note. Web links open in your default browser.
 
-Scroll with the mouse wheel in either view. Each notch moves about four lines of Markdown at the default Windows wheel setting. **Ctrl+wheel** changes the zoom in a note.
+Scroll with the mouse wheel in either view. Each notch moves about four lines of Markdown at the default Windows wheel setting. Use **−** or **+** in the bottom right to zoom out or in. Click the percentage to return to **100%**. You can also use **Ctrl+wheel**. All open notes share the same zoom level, and ContextLeaf remembers it when you reopen the app.
 
 Middle-click in a scrollable area. Scrolling begins as soon as you move up or down. Move farther from the marker to scroll faster, or return to its center to pause. Click again or press **Esc** to stop. Another middle-click starts scrolling again, even if you move the mouse during the click. For temporary scrolling, hold the wheel button for at least 0.4 seconds while moving, then release to stop.
 

@@ -18,6 +18,7 @@ public partial class MainWindow
 
     private void UpdateViewButtons()
     {
+        UpdateZoomBar();
         ViewPicker.Visibility = Active != null ? Visibility.Visible : Visibility.Collapsed;
         CopyPath.Visibility = Details.Visibility = Active is { IsNew:false } ? Visibility.Visible : Visibility.Collapsed;
         ReadMode.Tag = sourceMode ? null : "Selected";

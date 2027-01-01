@@ -5,7 +5,6 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
 
 namespace Notes;
 
@@ -263,30 +262,35 @@ public partial class MainWindow
         AddValue("Settings", "Ctrl+,");
     }
 
+    private void ZoomOutClick(object sender, RoutedEventArgs e) => ChangeZoom(-10);
+    private void ZoomInClick(object sender, RoutedEventArgs e) => ChangeZoom(10);
+    private void ResetZoomClick(object sender, RoutedEventArgs e) => ChangeZoom(100 - store.ZoomPercent);
+
+    private void UpdateZoomBar()
+    {
+        bool show = Active != null && !focusedPane.ViewingPicture;
+        ZoomBar.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        ZoomBar.Background = !sourceMode && layout == PaneLayout.Single ? Palette.Paper : Palette.EmptyPane;
+        Notice.Margin = new Thickness(16,0,16,show ? 52 : 20);
+    }
+
     private void ApplyZoom()
     {
-        foreach (var pane in OpenPanes) pane.SetZoom(store.ZoomPercent / 100d);
+        int percent = store.ZoomPercent;
+        ZoomPercent.Content = percent + "%";
+        AutomationProperties.SetName(ZoomPercent, $"Note zoom {percent}%. Reset to 100%");
+        ZoomOut.IsEnabled = percent > 50;
+        ZoomIn.IsEnabled = percent < 200;
+        foreach (var pane in OpenPanes) pane.SetZoom(percent / 100d);
     }
 
     private void ChangeZoom(int delta)
     {
-        store.ZoomPercent = Math.Clamp(store.ZoomPercent + delta, 50, 200);
+        int percent = Math.Clamp(store.ZoomPercent + delta, 50, 200);
+        if (store.ZoomPercent == percent) return;
+        store.ZoomPercent = percent;
         ApplyZoom();
         Attempt(store.SaveSettings);
         if (current.Section == Section.Settings) RenderBrowser();
-        if (Active != null)
-        {
-            Notify("Zoom " + store.ZoomPercent + "%", "Reset", () => ChangeZoom(100 - store.ZoomPercent));
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
-            {
-                if (Active == null) return;
-                if(sourceMode)
-                {
-                    var caret = Source.GetRectFromCharacterIndex(Source.CaretIndex);
-                    if (!caret.IsEmpty) Source.BringIntoView(caret);
-                }
-                else Editor.CaretPosition.Paragraph?.BringIntoView();
-            }));
-        }
     }
 }

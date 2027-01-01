@@ -51,7 +51,17 @@ public partial class NotePane : UserControl
 
     internal void SetZoom(double scale)
     {
+        if (Zoom.ScaleX == scale) return;
+        // Zoom where the user is reading, even if the caret is far off screen.
+        double fraction = PageScroll.VerticalOffset / Math.Max(1, PageScroll.ScrollableHeight);
         Zoom.ScaleX = Zoom.ScaleY = SourceZoom.ScaleX = SourceZoom.ScaleY = scale;
+        if (!PageScroll.IsVisible || fraction <= 0) return;
+        var note = Item;
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (Item == note && Zoom.ScaleX == scale && PageScroll.IsVisible)
+                PageScroll.ScrollToVerticalOffset(fraction * PageScroll.ScrollableHeight);
+        }, DispatcherPriority.Loaded);
     }
 
     internal void UpdateTitle()

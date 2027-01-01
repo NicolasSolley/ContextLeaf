@@ -228,6 +228,10 @@
                 </DockPanel>
             </Grid>
             <Grid Grid.Row="2" x:Name="Workspace" Background="Transparent">
+                <Grid.RowDefinitions>
+                    <RowDefinition/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
                 <StackPanel x:Name="EmptyWorkspace" Visibility="Collapsed" VerticalAlignment="Center" Background="Transparent"
                             HorizontalAlignment="Center" Margin="24">
                     <local:Pad Width="35" Height="35" Opacity=".65"/>
@@ -313,7 +317,32 @@
                         </ScrollViewer>
                     </DockPanel>
                 </Grid>
-                <Grid x:Name="DropLayer" Background="Transparent" Visibility="Collapsed" AllowDrop="True"
+                <!-- One fixed-size control for the whole workspace. Keep it outside the scrollable text. -->
+                <Grid x:Name="ZoomBar" Grid.Row="1" Visibility="Collapsed">
+                    <Border HorizontalAlignment="Right" Margin="0,2,14,8" Padding="1" CornerRadius="9"
+                            Background="{x:Static local:Palette.PaneHeader}" BorderBrush="{StaticResource SidebarRule}" BorderThickness="1">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel.Resources>
+                                <Style TargetType="Button" BasedOn="{StaticResource Action}">
+                                    <Setter Property="Focusable" Value="False"/>
+                                    <Setter Property="Width" Value="32"/>
+                                    <Setter Property="Height" Value="28"/>
+                                    <Setter Property="Padding" Value="0"/>
+                                    <Setter Property="FontFamily" Value="Segoe Fluent Icons, Segoe MDL2 Assets"/>
+                                    <Setter Property="FontSize" Value="13"/>
+                                </Style>
+                            </StackPanel.Resources>
+                            <Button x:Name="ZoomOut" Content="&#xE738;" Click="ZoomOutClick"
+                                    ToolTip="Zoom out (Ctrl+Minus)" AutomationProperties.Name="Zoom out"/>
+                            <Button x:Name="ZoomPercent" Width="52" FontFamily="Segoe UI" FontSize="13"
+                                    FontWeight="SemiBold" Typography.NumeralAlignment="Tabular"
+                                    ToolTip="Reset to 100%" Click="ResetZoomClick"/>
+                            <Button x:Name="ZoomIn" Content="&#xE710;" Click="ZoomInClick"
+                                    ToolTip="Zoom in (Ctrl+Plus)" AutomationProperties.Name="Zoom in"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <Grid x:Name="DropLayer" Grid.RowSpan="2" Background="Transparent" Visibility="Collapsed" AllowDrop="True"
                       DragOver="PreviewPaneDrop" DragEnter="PreviewPaneDrop" DragLeave="HideDrop" Drop="DropInWorkspace">
                     <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
