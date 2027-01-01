@@ -17,7 +17,7 @@
 
 Notes save automatically as ordinary `.md` files. **Settings → Open folder** shows where they live. No account or API key is required.
 
-[All 26 screenshots](docs/gallery.md) · [User guide](docs/guide.md) · [Build from source](docs/guide.md#build-locally) · [Releases and checksums](https://github.com/NicolasSolley/ContextLeaf/releases)
+[All 28 screenshots](docs/gallery.md) · [User guide](docs/guide.md) · [Build from source](docs/guide.md#build-locally) · [Releases and checksums](https://github.com/NicolasSolley/ContextLeaf/releases)
 
 ## One folder for a project
 
@@ -48,7 +48,7 @@ Choose **Use template**, pick a folder or **Unfiled notes**, then select **Start
 
 ## Everyday notes
 
-Keep a journal, plan a trip or make a shopping list. Check off an item and the text stays readable. Search across folders, star notes you come back to and drag up to four notes into view together. **Ctrl+E** switches between the formatted note and Markdown source.
+Keep a journal, plan a trip or make a shopping list. Check off an item and the text stays readable. Search across folders, star notes you come back to and drag up to four notes into view together. **Ctrl+E** switches between the formatted note and Markdown source. Use **−** and **+** in the bottom right to [adjust the zoom](docs/gallery.md#note-zoom). Click the percentage to reset it to **100%**.
 
 Import several `.md` or `.markdown` files with **Ctrl+O** or drag them from Explorer onto a folder. ContextLeaf copies the notes, keeps the originals and numbers duplicate filenames. [How importing works](docs/guide.md#bring-in-existing-files)
 

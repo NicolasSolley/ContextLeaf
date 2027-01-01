@@ -16,6 +16,14 @@ These examples use a fictional trail guide and everyday notes. Click any image t
 | --- | --- |
 | [![Read a formatted release checklist](screenshots/overview.png)](screenshots/overview.png) | [![Edit the same file as Markdown](screenshots/markdown.png)](screenshots/markdown.png) |
 
+## Note zoom
+
+Use **−** or **+** in the bottom right to adjust text size in 10% steps from 50% to 200%. Click the percentage to reset to 100%. The controls stay the same size as you zoom, and both views remember your setting.
+
+| A checklist at 110% | Markdown at 110% in a narrow window |
+| --- | --- |
+| [![A checklist with the zoom controls showing 110%](screenshots/note-zoom.png)](screenshots/note-zoom.png) | [![The zoom controls beneath the Markdown editor in light mode](screenshots/markdown-zoom.png)](screenshots/markdown-zoom.png) |
+
 ## Your library
 
 | Find recently edited notes | Keep favorites together |
