@@ -151,7 +151,7 @@ public partial class MainWindow
         tab.Face.Tag = selected ? "Selected" : null;
         tab.Title.Foreground = ColorBrush(selected ? "SelectedInk" : "Ink");
         tab.Title.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
-        tab.Title.Text = note.DisplayTitle;
+        tab.Title.SetLabel(note.DisplayTitle);
         tab.Close.Foreground = ColorBrush(selected ? "SelectedInk" : "Muted");
         var open = (Button)tab.Title.Parent;
         open.IsEnabled = open.IsHitTestVisible = !selected;

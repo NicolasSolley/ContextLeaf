@@ -61,15 +61,17 @@ public partial class MainWindow
             DockPanel.SetDock(action, Dock.Right);
             row.Children.Add(action);
             var content = new StackPanel { Margin = new Thickness(0, 4, 0, 6) };
-            content.Children.Add(new TextBlock { Text = note.Title, Foreground = ColorBrush("TitleInk"),
-                FontSize = 21, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-            var summary = note.Body.ReplaceLineEndings(" ").TrimStart('#', ' ', '-');
-            content.Children.Add(new TextBlock {
-                Text = (note.Folder == store.Projects ? "" : note.Folder.Breadcrumb + "     ") +
+            content.Children.Add(new TextBlock { Foreground = ColorBrush("TitleInk"),
+                FontSize = 21, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis }.SetLabel(note.Title));
+            var length = Math.Min(note.Body.Length,384);
+            if (length>0 && char.IsHighSurrogate(note.Body[length-1])) length--;
+            var summary = note.Body[..length].ReplaceLineEndings(" ").TrimStart('#', ' ', '-');
+            var preview = (note.Folder == store.Projects ? "" : note.Folder.Breadcrumb + "     ") +
                     (all ? note.Modified.ToString("MMM d, yyyy") + "  " + note.Modified.ToString("t") : note.Created.ToString("MMM d, yyyy")) +
-                    (summary.Length > 0 ? "     " + summary : ""),
+                    (summary.Length > 0 ? "     " + summary : "");
+            content.Children.Add(new TextBlock {
                 FontSize = 16, Foreground = ColorBrush("Muted"), Margin = new Thickness(0, 5, 0, 0),
-                TextTrimming = TextTrimming.CharacterEllipsis });
+                TextTrimming = TextTrimming.CharacterEllipsis }.SetLabel(preview));
             if (trash) row.Children.Add(content);
             else
             {
@@ -108,12 +110,12 @@ public partial class MainWindow
     }
 
     private void AddValue(string label, string value) =>
-        AddSetting(label, new TextBlock { Text = value, Foreground = ColorBrush("Muted"),
-            VerticalAlignment = VerticalAlignment.Center });
+        AddSetting(label, new TextBlock { Foreground = ColorBrush("Muted"),
+            VerticalAlignment = VerticalAlignment.Center }.SetLabel(value));
 
     private void RenderDetails(Note note)
     {
-        BrowserIntro.Text = note.Title;
+        BrowserIntro.SetLabel(note.Title);
         var text = sourceMode ? note.Body : Editor.PlainText;
         int words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         AddValue("Created", note.Created.ToString("g"));
@@ -122,8 +124,8 @@ public partial class MainWindow
         AddValue("Words", words.ToString("N0"));
         AddValue("Characters", text.Length.ToString("N0"));
         AddHeading("Markdown file");
-        BrowseItems.Children.Add(new TextBlock { Text = store.PathFor(note), Foreground = ColorBrush("Muted"),
-            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(1, 4, 0, 16) });
+        BrowseItems.Children.Add(new TextBlock { Foreground = ColorBrush("Muted"),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(1, 4, 0, 16) }.SetLabel(store.PathFor(note)));
         var actions = new WrapPanel();
         actions.Children.Add(ActionButton("Back to note", () => Open(note)));
         var copy = ActionButton("Copy path", () => CopyNotePath(note));

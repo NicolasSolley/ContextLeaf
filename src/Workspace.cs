@@ -25,7 +25,7 @@ public partial class MainWindow
 
     private NotePane CreatePane()
     {
-        var pane = new NotePane();
+        var pane = new NotePane { CopyText = text => Attempt(() => copyText(text)) };
         pane.Editor.SpellCheck.IsEnabled = store.SpellCheck;
         pane.Editor.LinkClicked += url => OpenLink(pane,url);
         pane.SetZoom(store.ZoomPercent / 100d);
@@ -41,7 +41,7 @@ public partial class MainWindow
             if (pane.Item != null) UpdateTabLabel(pane.Item);
             if (pane == focusedPane && Active == pane.Item)
             {
-                if (activeLabel != null) activeLabel.Text = pane.Item?.Title ?? "";
+                activeLabel?.SetLabel(pane.Item?.Title ?? "");
                 RefreshBreadcrumb();
             }
         };

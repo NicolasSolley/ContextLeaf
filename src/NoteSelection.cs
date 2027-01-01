@@ -107,9 +107,9 @@ public partial class MainWindow
             bool chosen = marked.Contains(note);
             bool lit = selecting ? chosen : current.Note == note;
             button.Tag = lit ? "Selected" : null;
-            var icon = (TextBlock)((Grid)((DockPanel)button.Content).Children[0]).Children[0];
+            var icon = (NoteIcon)((Grid)((DockPanel)button.Content).Children[0]).Children[0];
             icon.Foreground = ColorBrush(lit ? "Accent" : "DimIcon");
-            icon.Text = chosen ? "\uE73E" : note.Favorite ? "\uE735" : "\uE8A1";
+            icon.ShowState(chosen,note.Favorite);
             AutomationProperties.SetItemStatus(button, chosen ? "Selected" : "");
             PaintActivity(button,note);
         }

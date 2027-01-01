@@ -44,7 +44,7 @@
                         HorizontalContentAlignment="Stretch" FontSize="13.5" ToolTip="Back to note">
                     <DockPanel>
                         <TextBlock Text="&#xE8A5;" Style="{StaticResource IconLabel}" FontSize="13" Width="21"/>
-                        <TextBlock Text="{Binding Text,ElementName=PaneTitle}" TextTrimming="CharacterEllipsis"/>
+                        <local:EmojiLabel Value="{Binding Text,ElementName=PaneTitle}" TextTrimming="CharacterEllipsis"/>
                     </DockPanel>
                 </Button>
                 <Border Grid.Column="1" x:Name="PictureFace" CornerRadius="6" Margin="3,0,0,0">
@@ -94,6 +94,8 @@
                     <Grid>
                         <TextBlock x:Name="TitleHint" Text="Untitled" Style="{StaticResource LargeHeading}"
                                    Foreground="{x:Static local:Palette.Hint}" FontSize="26" Margin="-1.5,0,0,0" IsHitTestVisible="False" Visibility="Collapsed"/>
+                        <Path x:Name="TitleSelection" Margin="-3.5,0,0,0" Fill="{x:Static local:Palette.Selection}"
+                              Opacity=".65" IsHitTestVisible="False" Stretch="None"/>
                         <TextBox x:Name="NameBox" AutomationProperties.Name="Note title" Margin="-3.5,0,0,0"
                                  Style="{StaticResource Input}" FontWeight="SemiBold" FontSize="26"
                                  Foreground="{x:Static local:Palette.Heading}" TextWrapping="Wrap"

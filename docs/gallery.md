@@ -58,6 +58,12 @@ The double chevrons beside **+** collapse all folders when they point up and exp
 | --- | --- |
 | [![Browse templates or copy general agent instructions](screenshots/templates.png)](screenshots/templates.png) | [![Browse the same gallery in light mode](screenshots/light-templates.png)](screenshots/light-templates.png) |
 
+## Choosing a destination
+
+Pick a folder or **Unfiled notes** before starting a draft. You can also make a new folder here.
+
+[![Choose where to put a new note from a template](screenshots/template-destination.png)](screenshots/template-destination.png)
+
 ## Writing a spec
 
 | Read an example project spec | Copy the spec template’s agent prompt |

@@ -33,8 +33,11 @@
                 <TextBlock FontSize="14" VerticalAlignment="Center" Foreground="{StaticResource Muted}"
                            Text="Your display name (optional)" Margin="0,0,14,0"/>
                 <Border Background="{x:Static local:Palette.TextField}" BorderBrush="{x:Static local:Palette.MenuBorder}" BorderThickness="1" CornerRadius="6" Padding="8,6">
-                    <TextBox x:Name="Alias" Style="{StaticResource Input}" FontSize="15" MaxLength="24"
-                             AutomationProperties.Name="Display name shared with the other editor"/>
+                    <Grid>
+                        <TextBox x:Name="Alias" Style="{StaticResource Input}" FontSize="15" MaxLength="24"
+                                 AutomationProperties.Name="Display name shared with the other editor"/>
+                        <local:ColorEmoji x:Name="AliasEmoji" IsHitTestVisible="False" ClipToBounds="True"/>
+                    </Grid>
                 </Border>
             </DockPanel>
             <TextBlock x:Name="Info" Grid.Row="5" Margin="0,9,0,6" Foreground="{StaticResource FileChanged}" FontSize="14"
@@ -67,6 +70,7 @@
                         SpellCheck.IsEnabled="False" AutomationProperties.Name="Live Markdown"/>
                     <local:MarkdownMargin x:Name="Numbers" IsHitTestVisible="False"/>
                     <local:MarkdownInk x:Name="Ink" Margin="56,0,0,0" IsHitTestVisible="False" ClipToBounds="True"/>
+                    <local:ColorEmoji x:Name="LiveEmoji" Margin="56,0,0,0" IsHitTestVisible="False" ClipToBounds="True"/>
                     <Canvas x:Name="Presence" Margin="56,0,0,0" IsHitTestVisible="False" Visibility="Hidden">
                         <Border x:Name="RemoteCaret" Width="2" Height="19" Background="{x:Static local:Palette.FileChanged}"/>
                         <Border x:Name="TagBox" Background="{x:Static local:Palette.FileChanged}" CornerRadius="4" Padding="5,1">

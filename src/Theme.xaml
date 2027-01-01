@@ -241,7 +241,11 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <DataTemplate x:Key="ColorCaption">
+        <local:EmojiLabel Value="{Binding}"/>
+    </DataTemplate>
     <Style TargetType="ToolTip">
+        <Setter Property="ContentTemplate" Value="{StaticResource ColorCaption}"/>
         <Setter Property="Background" Value="{x:Static local:Palette.Menu}"/>
         <Setter Property="BorderBrush" Value="{x:Static local:Palette.MenuBorder}"/>
         <Setter Property="Foreground" Value="{x:Static local:Palette.TitleInk}"/>
@@ -250,6 +254,7 @@
         <Setter Property="FontFamily" Value="Segoe UI"/>
     </Style>
     <Style x:Key="Option" TargetType="MenuItem">
+        <Setter Property="HeaderTemplate" Value="{StaticResource ColorCaption}"/>
         <Setter Property="Foreground" Value="{x:Static local:Palette.ActionText}"/>
         <Setter Property="FontSize" Value="15"/>
         <Setter Property="Template">
@@ -450,7 +455,7 @@
                                        FontWeight="SemiBold" TextWrapping="Wrap"/>
                         </DockPanel>
                         <Border DockPanel.Dock="Bottom" BorderThickness="2,0,0,0" BorderBrush="{x:Static local:Palette.CardOutline}" Padding="10,0,0,0" Margin="1,12,0,0">
-                            <TextBlock Text="{Binding Sample}" FontSize="13.5" Foreground="{x:Static local:Palette.Shortcut}" TextWrapping="Wrap"/>
+                            <local:EmojiLabel Value="{Binding Sample}" FontSize="13.5" Foreground="{x:Static local:Palette.Shortcut}" TextWrapping="Wrap"/>
                         </Border>
                         <TextBlock Text="{Binding Purpose}" FontSize="15" Foreground="{x:Static local:Palette.Unselected}" TextWrapping="Wrap"
                                    LineHeight="20" Margin="0,8,0,0"/>

@@ -29,6 +29,36 @@ public sealed class LibraryPanel : StackPanel
     }
 }
 
+// The same slot can show the page, a favorite star or a selection check.
+internal sealed class NoteIcon : TextBlock
+{
+    private static readonly Geometry Page = Geometry.Parse(
+        "M5,1.5 H12 L17.25,6.75 V16.5 Q17.25,18.5 15.25,18.5 H5 Q3,18.5 3,16.5 V3.5 Q3,1.5 5,1.5 Z " +
+        "M11.75,1.75 V5.5 Q11.75,7 13.25,7 H17 M6.5,10.5 H13.75 M6.5,13.75 H12");
+
+    private readonly Viewbox page = new() { IsHitTestVisible=false,
+        HorizontalAlignment=HorizontalAlignment.Left, VerticalAlignment=VerticalAlignment.Center };
+
+    internal void AddPage(Grid slot)
+    {
+        var canvas = new Canvas { Width=20, Height=20 };
+        var glyph = new System.Windows.Shapes.Path { Data=Page, StrokeThickness=1.35,
+            StrokeLineJoin=PenLineJoin.Round, StrokeStartLineCap=PenLineCap.Round, StrokeEndLineCap=PenLineCap.Round };
+        glyph.SetBinding(System.Windows.Shapes.Shape.StrokeProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source=this });
+        canvas.Children.Add(glyph);
+        page.Child=canvas;
+        page.Width=page.Height=FontSize;
+        Panel.SetZIndex(page,-1);
+        slot.Children.Add(page);
+    }
+
+    internal void ShowState(bool chosen, bool favorite)
+    {
+        Text = chosen ? "\uE73E" : favorite ? "\uE735" : "";
+        page.Visibility = Text.Length==0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+}
+
 public partial class MainWindow
 {
     private enum FolderAction { Create, Rename, Remove, Move, Template }
@@ -289,12 +319,12 @@ public partial class MainWindow
 
     private bool revealLibraryNote;
 
-    private static TextBlock LibraryName(string name) => new()
+    private static TextBlock LibraryName(string name,string? match=null) => new TextBlock
     {
-        Text = name, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
+        VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap,
         LineStackingStrategy = LineStackingStrategy.BlockLineHeight, LineHeight = 23,
         MaxHeight = 46, TextTrimming = TextTrimming.CharacterEllipsis
-    };
+    }.SetLabel(name,match);
 
     private static string SearchExcerpt(string text,int match,string term)
     {
@@ -322,33 +352,16 @@ public partial class MainWindow
         return (clipped ? "…" : "") + excerpt + (stop<0 && end<text.Length ? "…" : "");
     }
 
-    private void MarkMatches(TextBlock label,string value)
-    {
-        string term=Search.Text.Trim();
-        if (term.Length==0) return;
-        int next=0, at=value.IndexOf(term,StringComparison.OrdinalIgnoreCase);
-        if (at<0) return;
-        label.Inlines.Clear();
-        while (at>=0)
-        {
-            if (at>next) label.Inlines.Add(new Run(value[next..at]));
-            next=at+term.Length;
-            label.Inlines.Add(new Run(value[at..next]) { Foreground=ColorBrush("TitleInk"),
-                Background=ColorBrush("SearchMatch"), FontWeight=FontWeights.SemiBold });
-            at=value.IndexOf(term,next,StringComparison.OrdinalIgnoreCase);
-        }
-        if (next<value.Length) label.Inlines.Add(new Run(value[next..]));
-    }
-
     private void AddLibraryNote(Note note, int depth, bool search, string preview="")
     {
         firstResult ??= note;
         bool selected = note == current.Note;
-        var label = LibraryName(note.Title);
+        var term = search ? Search.Text.Trim() : null;
+        var label = LibraryName(note.Title,term);
         label.Margin = new Thickness(0,-1,0,0);
         if (selected) activeLabel = label;
         var row = new DockPanel();
-        var icon = new TextBlock { Style = UiStyle("IconLabel"), Text = note.Favorite ? "\uE735" : "\uE8A1",
+        var icon = new NoteIcon { Style = UiStyle("IconLabel"),
             Foreground = ColorBrush(selected ? "Accent" : "DimIcon") };
         row.Children.Add(ActivityIcon(icon, out _));
         var button = new Button { Style = UiStyle("SideButton"), Content = row,
@@ -362,19 +375,20 @@ public partial class MainWindow
             icon.Width = 26;
             icon.FontSize = 17.5;
         }
+        icon.AddPage((Grid)icon.Parent);
+        icon.ShowState(false,note.Favorite);
         if (search)
         {
             var captions = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-            MarkMatches(label,note.Title);
             captions.Children.Add(label);
             void Caption(string text,bool body)
             {
                 if (text.Length==0) return;
-                var line=new TextBlock { Text=text, FontWeight=FontWeights.Normal, FontSize=body ? 13.5 : 12.5,
+                var line=new TextBlock { FontWeight=FontWeights.Normal, FontSize=body ? 13.5 : 12.5,
                     Foreground=ColorBrush(body ? "Ink" : "Muted"), TextTrimming=TextTrimming.CharacterEllipsis,
                     TextWrapping=body ? TextWrapping.Wrap : TextWrapping.NoWrap, MaxHeight=body ? 36 : 18,
                     LineStackingStrategy=LineStackingStrategy.BlockLineHeight, LineHeight=18 };
-                MarkMatches(line,text);
+                line.SetLabel(text,term);
                 captions.Children.Add(line);
             }
             Caption(preview,true);
@@ -466,7 +480,7 @@ public partial class MainWindow
             FolderAction.Remove => ("Remove empty folder?", "Remove"),
             _ => ("Move note to folder", "Move")
         };
-        FolderLocation.Text = template ? destinationTemplate!.Name : action == FolderAction.Move ? note!.Title : folder.Breadcrumb;
+        FolderLocation.SetLabel(template ? destinationTemplate!.Name : action == FolderAction.Move ? note!.Title : folder.Breadcrumb);
         FolderLocation.ToolTip = FolderLocation.Text;
         FolderInputBorder.Visibility = naming ? Visibility.Visible : Visibility.Collapsed;
         FolderInput.Text = action == FolderAction.Rename ? folder.Name : "";
@@ -484,7 +498,7 @@ public partial class MainWindow
                 .Prepend(store.Projects))
             {
                 var path = candidate == store.Projects ? "Unfiled notes" : candidate.Breadcrumb;
-                var caption = new TextBlock { Text = path, TextTrimming = TextTrimming.CharacterEllipsis };
+                var caption = new TextBlock { TextTrimming = TextTrimming.CharacterEllipsis }.SetLabel(path);
                 var choice = new Button { Content = caption, Style = UiStyle("SideButton"), FontSize = 15,
                     ToolTip = path, Height = 37, Margin = new Thickness(0, 1, 5, 1), DataContext = candidate };
                 AutomationProperties.SetName(choice, path);

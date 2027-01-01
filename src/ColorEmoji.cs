@@ -58,6 +58,19 @@ internal sealed class EmojiFont
         palette = Read(cpal + I32(p,8) + U16(p,12)*4,4 * U16(p,2));
     }
 
+    internal static IEnumerable<(int At,int Length,DrawingImage Image)> Find(string value)
+    {
+        for (int at=0; at<value.Length;)
+        {
+            if (value[at] < 0x2000 && (at+1 == value.Length || value[at+1] != '\uFE0F')) { at++; continue; }
+            int length = StringInfo.GetNextTextElementLength(value.AsSpan(at));
+            if ((char.IsHighSurrogate(value[at]) || length>1 || value[at] is >= '\u2190' and <= '\u2BFF') &&
+                SystemFont.Value?.Glyph(value.Substring(at,length)) is { } image)
+                yield return (at,length,image);
+            at += length;
+        }
+    }
+
     private ushort Shape(string element)
     {
         if (!Rune.TryGetRuneAt(element,0,out var rune)) return 0;
@@ -108,6 +121,62 @@ internal sealed class EmojiFont
     }
 }
 
+// Keep the actual Unicode in a text run so trimming, wrapping and automation
+// still see the original label. Only its paint comes from the color font.
+internal static class EmojiLabels
+{
+    internal static TextBlock SetLabel(this TextBlock label,string value,string? match=null)
+    {
+        if (string.IsNullOrEmpty(match) && label.Text==value) return label;
+        label.Text=value;
+        int next=0;
+        int hit=string.IsNullOrEmpty(match) ? -1 : value.IndexOf(match,StringComparison.OrdinalIgnoreCase);
+        void AppendText(int end)
+        {
+            while (hit>=0 && hit<end)
+            {
+                if (hit>next)
+                {
+                    label.Inlines.Add(new Run(value[next..hit]));
+                    next=hit;
+                }
+                int stop=hit+match!.Length;
+                if (stop>next)
+                {
+                    label.Inlines.Add(new Run(value[next..Math.Min(end,stop)]) {
+                        Foreground=Palette.TitleInk,Background=Palette.SearchMatch,FontWeight=FontWeights.SemiBold });
+                    next=Math.Min(end,stop);
+                }
+                if (stop>end) return;
+                hit=value.IndexOf(match,stop,StringComparison.OrdinalIgnoreCase);
+            }
+            if (next<end) label.Inlines.Add(new Run(value[next..end]));
+        }
+
+        if (hit>=0) label.Inlines.Clear();
+        foreach(var (at,length,image) in EmojiFont.Find(value))
+        {
+            if (next==0 && hit<0) label.Inlines.Clear();
+            AppendText(at);
+            var brush=new ImageBrush(image) { Stretch=Stretch.Uniform, Viewport=new Rect(.04,.04,.92,.92) };
+            brush.Freeze();
+            label.Inlines.Add(new Run(value.Substring(at,length)) { Foreground=Brushes.Transparent, Background=brush });
+            next=at+length;
+        }
+        if (next!=0 || hit>=0) AppendText(value.Length);
+        return label;
+    }
+}
+
+// Bind the value separately so building runs never replaces a WPF binding.
+public sealed class EmojiLabel : TextBlock
+{
+    public static readonly DependencyProperty ValueProperty=DependencyProperty.Register(
+        nameof(Value),typeof(string),typeof(EmojiLabel),
+        new PropertyMetadata("",(d,e)=>((EmojiLabel)d).SetLabel(e.NewValue as string ?? "")));
+    public string Value { get=>(string)GetValue(ValueProperty); set=>SetValue(ValueProperty,value); }
+}
+
 // A non-interactive paint layer preserves the actual text, caret, undo and selection.
 // Never insert UI elements in an editable run or replace characters on the clipboard.
 public sealed class ColorEmoji : FrameworkElement
@@ -152,15 +221,8 @@ public sealed class ColorEmoji : FrameworkElement
 
     private void Scan(string value, TextPointer? start, double size, int offset=0)
     {
-        for (int at=0; at<value.Length;)
-        {
-            if (value[at] < 0x2000 && (at+1 == value.Length || value[at+1] != '\uFE0F')) { at++; continue; }
-            int length = StringInfo.GetNextTextElementLength(value.AsSpan(at));
-            if ((char.IsHighSurrogate(value[at]) || length>1 || value[at] is >= '\u2190' and <= '\u2BFF') &&
-                EmojiFont.SystemFont.Value?.Glyph(value.Substring(at,length)) is { } image)
-                glyphs.Add((start,at,length,offset+at,size,image));
-            at += length;
-        }
+        foreach (var (at,length,image) in EmojiFont.Find(value))
+            glyphs.Add((start,at,length,offset+at,size,image));
     }
 
     private void Collect()

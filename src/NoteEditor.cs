@@ -321,6 +321,29 @@ public sealed class NoteEditor : RichTextBox
     }
 
     public string PlainText => new TextRange(Document.ContentStart, Document.ContentEnd).Text.TrimEnd('\r','\n');
+    // The visible bullets and task boxes live in the gutter, outside the
+    // native selection. Include their plain-text equivalents on a page copy.
+    internal string SelectedProse()
+    {
+        var text=new StringBuilder();
+        Paragraph? previous=null;
+        foreach(var p in Document.Blocks.OfType<Paragraph>())
+        {
+            if(p.ContentStart.CompareTo(Selection.End)>=0) break;
+            if(previous!=null) text.Append(LineBreak(Kind(previous),Kind(p),Source(previous),Source(p)));
+            if(IsList(Kind(p)))
+            {
+                string prefix=Prefix(Kind(p),Source(p));
+                text.Append(prefix);
+                if(prefix.Length>0 && !char.IsWhiteSpace(prefix[^1])) text.Append(' ');
+            }
+            var end=p.ContentEnd.CompareTo(Selection.End)>0 ? Selection.End : p.ContentEnd;
+            text.Append(new TextRange(p.ContentStart,end).Text);
+            previous=p;
+        }
+        return text.ToString().ReplaceLineEndings("\r\n");
+    }
+
     public ParagraphKind CurrentKind => Kind(CaretPosition.Paragraph);
     public bool IsEmpty => Document.Blocks.Count == 1 && CurrentKind == ParagraphKind.Text &&
                            Document.Blocks.FirstBlock is Paragraph p && ParagraphText(p).Length == 0;

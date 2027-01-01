@@ -30,6 +30,7 @@ public partial class NotePane : UserControl
     public NotePane()
     {
         InitializeComponent();
+        InitializeSelection();
         Changes.Attach(PageScroll,ChangeMarkers);
         Gutter.Attach(Source, PageScroll);
         Syntax.Attach(Source, PageScroll);
@@ -55,7 +56,7 @@ public partial class NotePane : UserControl
 
     internal void UpdateTitle()
     {
-        PaneTitle.Text = Item?.DisplayTitle ?? "";
+        PaneTitle.SetLabel(Item?.DisplayTitle ?? "");
         AutomationProperties.SetName(Handle, PaneTitle.Text);
         AutomationProperties.SetName(ClosePane, "Close pane " + PaneTitle.Text);
     }
@@ -73,6 +74,7 @@ public partial class NotePane : UserControl
     internal void RefreshFromDisk(string? author="External edit")
     {
         if (dirty || Item is not { } note) return;
+        StopDrag();
         double offset = PageScroll.VerticalOffset;
         bool atEnd = offset > 0 && PageScroll.ScrollableHeight - offset < 2;
         int titleStart = NameBox.SelectionStart, titleLength = NameBox.SelectionLength;
@@ -163,6 +165,8 @@ public partial class NotePane : UserControl
         if (value == sourceMode) { FocusDocument(); return; }
         var note = Item;
         double fraction = PageScroll.VerticalOffset / Math.Max(1,PageScroll.ScrollableHeight);
+        StopDrag();
+        SelectionChangedByUser(Editor);
         sourceMode = value;
         ShowNote(note);
         Changes.SwitchView(Source,Editor,NameBox,value);

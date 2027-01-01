@@ -44,8 +44,20 @@ public partial class ShareWindow : Window
     private int CursorOffset => Document.Text[..Document.CaretIndex].ReplaceLineEndings("\n").Length;
     private string peerName="";
     private string Peer => peerName.Length>0 ? peerName : Hosting ? "Guest" : "Host";
-    private static string DisplayName(string? value) => new string((value ?? "").Where(c=>
-        char.IsLetterOrDigit(c) || c is ' ' or '.' or '-' or '_').Take(24).ToArray()).Trim();
+    private static string DisplayName(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        var name=new System.Text.StringBuilder();
+        var elements=System.Globalization.StringInfo.GetTextElementEnumerator(value);
+        while (elements.MoveNext())
+        {
+            var element=elements.GetTextElement();
+            if (name.Length+element.Length>24) break;
+            if ((element.Length==1 && (char.IsLetterOrDigit(element[0]) || element[0] is ' ' or '.' or '-' or '_')) ||
+                EmojiFont.Find(element).Any()) name.Append(element);
+        }
+        return name.ToString().Trim();
+    }
 
     public ShareWindow(NoteStore store,Note? note)
     {
@@ -57,6 +69,8 @@ public partial class ShareWindow : Window
         Changes.Attach(Scroll,ChangeMarkers);
         Numbers.Attach(Document,Scroll);
         Ink.Attach(Document,Scroll);
+        LiveEmoji.Attach(Document,Palette.EmptyPane,Scroll);
+        AliasEmoji.Attach(Alias,Palette.TextField);
         Document.TextChanged += (_,_) =>
         {
             if (online && !applying) { Changes.LocalEdit(); Sync.Text = Hosting ? "Saving…" : "Syncing…"; }
@@ -66,7 +80,7 @@ public partial class ShareWindow : Window
         Title=Hosting ? "Share live  ·  ContextLeaf" : "Join live note  ·  ContextLeaf";
         if (note!=null)
         {
-            Heading.Text=note.Title;
+            Heading.SetLabel(note.Title);
             Summary.Text="Invite one person to edit this Markdown note on the same private network or VPN. Changes save to this computer.";
             Label.Text="Your network address";
             NextAddress.Visibility=addresses.Length>1 ? Visibility.Visible : Visibility.Collapsed;
@@ -187,8 +201,8 @@ public partial class ShareWindow : Window
         }
         Title="Live Markdown  ·  ContextLeaf";
         End.Content=Hosting ? "End session" : "Leave";
-        Partner.Text=Peer+" connected";
-        PeerName.Text=Peer;
+        Partner.SetLabel(Peer+" connected");
+        PeerName.SetLabel(Peer);
         Sync.Text=Hosting ? "Saved" : "Saved on host";
         online=true;
         Apply(text);
@@ -278,7 +292,7 @@ public partial class ShareWindow : Window
         if(Hosting && peerName.Length==0 && msg.Name!=null)
         {
             peerName=DisplayName(msg.Name);
-            PeerName.Text=Peer;
+            PeerName.SetLabel(Peer);
         }
         if(msg.Kind=="cursor") { peerIndex=msg.Caret; return; }
         if (Hosting)
@@ -338,7 +352,7 @@ public partial class ShareWindow : Window
             }
             else if(sent==null && (lastCaret!=caret || now-lastSend>5000)) data=new("cursor","",caret);
             Sync.Text=Hosting ? "Saved" : sent==null ? "Saved on host" : "Syncing…";
-            Partner.Text=Peer+(now<typingUntil ? " is editing" : " connected");
+            Partner.SetLabel(Peer+(now<typingUntil ? " is editing" : " connected"));
             DrawPeer();
             if(data!=null)
             {

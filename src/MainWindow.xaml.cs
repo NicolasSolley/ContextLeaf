@@ -33,6 +33,8 @@ public partial class MainWindow : Window
         Palette.Apply(store.LightMode);
         this.copyText = copyText ?? Clipboard.SetText;
         InitializeComponent();
+        SearchEmoji.Attach(Search,Palette.TextField);
+        FolderNameEmoji.Attach(FolderInput,Palette.TextField);
         WheelScroll.Install();
         InitializeWorkspace();
         InitializeTabs();
@@ -229,7 +231,7 @@ public partial class MainWindow : Window
         double effectiveWidth = ActualWidth + (Sidebar.Visibility == Visibility.Visible ? 244 - SideWidth.Width.Value : 202);
         PositionTabs(effectiveWidth);
         var location = Active?.Folder ?? store.Projects;
-        FolderPathLabel.Text = location == store.Projects ? "" : location.Name;
+        FolderPathLabel.SetLabel(location == store.Projects ? "" : location.Name);
         FolderPathLabel.MaxWidth = Math.Clamp(effectiveWidth * .35 - 190, 78, 173);
         RootLink.ToolTip = location == store.Projects ? null : location.Breadcrumb;
         Breadcrumb.Text = current.Section switch {
@@ -352,7 +354,7 @@ public partial class MainWindow : Window
     private void Notify(string message, string? label = null, Action? action = null, bool sticky = false)
     {
         dismiss.Stop();
-        NoticeText.Text = message;
+        NoticeText.SetLabel(message);
         NoticeAction.Content = label ?? "Dismiss";
         noticeAction = action;
         Notice.Visibility = Visibility.Visible;

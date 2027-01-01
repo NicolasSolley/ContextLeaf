@@ -74,7 +74,7 @@ public partial class NotePane
         bitmap.Freeze();
         Picture.Source=bitmap;
         PictureTab.ToolTip=path;
-        PictureLabel.Text=Path.GetFileName(path);
+        PictureLabel.SetLabel(Path.GetFileName(path));
         AutomationProperties.SetName(Picture,PictureLabel.Text);
         SetPictureScale(false);
         AttachmentBar.Visibility=Visibility.Visible;

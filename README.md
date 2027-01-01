@@ -17,7 +17,7 @@
 
 Notes save automatically as ordinary `.md` files. **Settings → Open folder** shows where they live. No account or API key is required.
 
-[All 25 screenshots](docs/gallery.md) · [User guide](docs/guide.md) · [Build from source](docs/guide.md#build-locally) · [Releases and checksums](https://github.com/NicolasSolley/ContextLeaf/releases)
+[All 26 screenshots](docs/gallery.md) · [User guide](docs/guide.md) · [Build from source](docs/guide.md#build-locally) · [Releases and checksums](https://github.com/NicolasSolley/ContextLeaf/releases)
 
 ## One folder for a project
 

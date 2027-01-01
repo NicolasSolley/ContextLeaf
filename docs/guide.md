@@ -62,9 +62,11 @@ To work with an agent, choose **Agent prompt** and **Copy prompt**. Send it to t
 
 ## Two views of the same file
 
-Both views display the emoji written in your file using the Windows emoji font. Color depends on the glyphs available on your computer.
+Emoji in your note, tabs, sidebar, folder names and search results use the Windows emoji font. Color depends on the glyphs available on your computer.
 
 Use the eye for a formatted, editable note. Use **</>** for its complete Markdown source, including the title. **Ctrl+E** switches views. Both autosave to the same file. The line numbers appear only in the editor.
+
+In the formatted view, drag from the title through the body or start below the last line and drag up. You can start in either side margin. To copy the whole note, click in the body and press **Ctrl+A**, then **Ctrl+C**. The copy includes the title and preserves checkbox markers such as `[x]`. To copy the exact Markdown, switch to the source view first.
 
 Use the copy icon next to the view switch or press **Ctrl+Shift+C** to copy the full path of the active Markdown file. If you just renamed a note, the app saves it first.
 

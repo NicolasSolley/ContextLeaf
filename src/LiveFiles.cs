@@ -297,7 +297,7 @@ public partial class MainWindow
             LiveStatus.ToolTip as string == message + " — " + statusNote.Title) return;
         StatusDot.Fill = ColorBrush(external ? "FileChanged" : "Accent");
         StatusLabel.Foreground = ColorBrush(external ? "FileChanged" : "Muted");
-        StatusLabel.Text = label;
+        StatusLabel.SetLabel(label);
         LiveStatus.ToolTip = message + " — " + statusNote.Title;
         AutomationProperties.SetName(LiveStatus,(string)LiveStatus.ToolTip);
         LiveStatus.Visibility = Visibility.Visible;
