@@ -11,7 +11,7 @@ namespace Notes;
 // Keep review state in the pane, never in the document, clipboard or undo stack.
 public sealed class EditFlash : FrameworkElement
 {
-    private const int ReadMs=27_000, FadeMs=800;
+    private const int SkimMs=1_000, ReadMs=27_000, FadeMs=800;
     private sealed class Edit(int start,int end,string author)
     {
         public readonly int Start=start, End=end;
@@ -33,6 +33,7 @@ public sealed class EditFlash : FrameworkElement
 
     private readonly DispatcherTimer clock=new(DispatcherPriority.Background);
     private readonly List<Row> visible=[];
+    private readonly List<Row> timed=[];
     private readonly List<Row> rows=[];
     private Dictionary<int,Edit> edits=[];
     private string[] previous=[];
@@ -101,10 +102,10 @@ public sealed class EditFlash : FrameworkElement
         if(clock.IsEnabled)
         {
             clock.Stop();
-            long now=Environment.TickCount64;
-            foreach(var row in visible)
-                if(row.Reading) row.Elapsed+=now-lastTick;
+            long delta=Environment.TickCount64-lastTick;
+            foreach(var row in timed) row.Elapsed+=delta;
         }
+        timed.Clear();
         visible.Clear();
     }
 
@@ -158,13 +159,16 @@ public sealed class EditFlash : FrameworkElement
         long next=long.MaxValue;
         foreach(var row in rows)
         {
-            if(row.Bounds.Top>=top+ActualHeight) break;
-            if(row.Bounds.Bottom<=top) continue;
-            visible.Add(row);
             double shown=Math.Min(row.Bounds.Bottom,top+ActualHeight)-Math.Max(row.Bounds.Top,top);
+            if(shown>0) visible.Add(row);
             row.Reading=shown>=.8*Math.Min(row.Bounds.Height,ActualHeight);
-            if(!row.Reading) continue;
-            next=Math.Min(next,row.Elapsed<ReadMs ? ReadMs-row.Elapsed : 33);
+            // A brief pass while scrolling doesn't consume the rest of the review.
+            // After a second in view, let this row finish even off screen.
+            if(!row.Reading && row.Elapsed<SkimMs) continue;
+            timed.Add(row);
+            long delay=shown<=0 ? ReadMs+FadeMs-row.Elapsed :
+                row.Elapsed<ReadMs ? ReadMs-row.Elapsed : 33;
+            next=Math.Min(next,delay);
         }
         // Keep changes visible alongside another app, but only charge reading
         // time while the reader is in this window.
