@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -121,12 +122,23 @@ internal sealed class WheelScroll : Adorner
         Mouse.UpdateCursor();
     }
 
-    // Ignore only coordinate roundoff, including at fractional display scales.
-    private double Distance(double y) => Math.Round(y-origin.Y,3);
+    [DllImport("user32.dll")]
+    private static extern bool GetCursorPos(out System.Drawing.Point point);
+
+    private double PointerDistance()
+    {
+        // Rendering a long note can get ahead of queued WPF mouse moves.
+        // Sample the current cursor and convert screen pixels to the same
+        // viewport units as the original click, including on scaled displays.
+        double y=GetCursorPos(out var point) && PresentationSource.FromVisual(view)!=null
+            ? view.PointFromScreen(new Point(point.X,point.Y)).Y
+            : Mouse.GetPosition(view).Y;
+        return Math.Round(y-origin.Y,3);
+    }
 
     private void CursorForPan(object sender,QueryCursorEventArgs e)
     {
-        double distance=Distance(Mouse.GetPosition(view).Y);
+        double distance=PointerDistance();
         e.Cursor=distance < 0 ? Cursors.ScrollN : distance>0 ? Cursors.ScrollS : Cursors.ScrollNS;
         e.Handled=true;
     }
@@ -138,7 +150,7 @@ internal sealed class WheelScroll : Adorner
         // A quick click latches auto-scroll even if the pointer is already moving.
         // Only a deliberate hold and drag ends when the button comes back up.
         if(unchecked(e.Timestamp-start) >= HoldMilliseconds &&
-            (movedWhilePressed || Distance(e.GetPosition(view).Y)!=0)) Stop();
+            (movedWhilePressed || PointerDistance()!=0)) Stop();
         e.Handled=true;
     }
 
@@ -151,12 +163,12 @@ internal sealed class WheelScroll : Adorner
     }
 
     private void PointerMoved(object sender,MouseEventArgs e) =>
-        UpdateMotion(Distance(e.GetPosition(view).Y),false);
+        UpdateMotion(PointerDistance(),false);
 
     private void Frame(object? sender,EventArgs e)
     {
         if(!view.IsVisible || view.ScrollableHeight<=0 || !view.IsMouseCaptured) { Stop(); return; }
-        UpdateMotion(Distance(Mouse.GetPosition(view).Y),true);
+        UpdateMotion(PointerDistance(),true);
     }
 
     private void UpdateMotion(double distance,bool frame)
@@ -166,6 +178,7 @@ internal sealed class WheelScroll : Adorner
         if(nextDirection!=direction)
         {
             direction=nextDirection;
+            if(frame) Mouse.UpdateCursor();
             if(direction==0) return;
             if(pressedAt.HasValue) movedWhilePressed=true;
             // Queue one visible step before layout on start or reversal. Further
