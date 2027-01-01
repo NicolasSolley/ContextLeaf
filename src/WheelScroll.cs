@@ -21,7 +21,7 @@ internal sealed class WheelScroll : Adorner
     private readonly AdornerLayer? layer;
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private const int HoldMilliseconds = 400;
-    private const double DeadZone = 7;
+    private int direction;
     private int? pressedAt;
     private bool movedWhilePressed;
     private double offset;
@@ -115,15 +115,19 @@ internal sealed class WheelScroll : Adorner
         view.LostMouseCapture+=Cancel;
         view.PreviewMouseWheel+=Cancel;
         view.PreviewMouseUp+=Release;
+        view.PreviewMouseMove+=PointerMoved;
         view.QueryCursor+=CursorForPan;
         CompositionTarget.Rendering+=Frame;
         Mouse.UpdateCursor();
     }
 
+    // Ignore only coordinate roundoff, including at fractional display scales.
+    private double Distance(double y) => Math.Round(y-origin.Y,3);
+
     private void CursorForPan(object sender,QueryCursorEventArgs e)
     {
-        double distance=Mouse.GetPosition(view).Y-origin.Y;
-        e.Cursor=distance < -DeadZone ? Cursors.ScrollN : distance>DeadZone ? Cursors.ScrollS : Cursors.ScrollNS;
+        double distance=Distance(Mouse.GetPosition(view).Y);
+        e.Cursor=distance < 0 ? Cursors.ScrollN : distance>0 ? Cursors.ScrollS : Cursors.ScrollNS;
         e.Handled=true;
     }
 
@@ -134,25 +138,45 @@ internal sealed class WheelScroll : Adorner
         // A quick click latches auto-scroll even if the pointer is already moving.
         // Only a deliberate hold and drag ends when the button comes back up.
         if(unchecked(e.Timestamp-start) >= HoldMilliseconds &&
-            (movedWhilePressed || Math.Abs(e.GetPosition(view).Y-origin.Y)>DeadZone)) Stop();
+            (movedWhilePressed || Distance(e.GetPosition(view).Y)!=0)) Stop();
         e.Handled=true;
     }
 
     internal static double Advance(double offset,double distance,double seconds,double limit)
     {
-        double amount=Math.Max(0,Math.Abs(distance)-DeadZone);
-        // Keep fine control close to the marker, then accelerate to twice the previous rate.
-        double gain=Math.Clamp(amount/10,1,2);
-        double speed=Math.Min(4200,amount*(3+amount*.027)*gain);
+        double amount=Math.Abs(distance);
+        // Start at a visible crawl, then accelerate up to the same maximum speed.
+        double speed=Math.Min(4200,32+amount*(5+amount*.05));
         return Math.Clamp(offset+Math.Sign(distance)*speed*Math.Min(.05,seconds),0,limit);
     }
+
+    private void PointerMoved(object sender,MouseEventArgs e) =>
+        UpdateMotion(Distance(e.GetPosition(view).Y),false);
 
     private void Frame(object? sender,EventArgs e)
     {
         if(!view.IsVisible || view.ScrollableHeight<=0 || !view.IsMouseCaptured) { Stop(); return; }
-        double distance=Mouse.GetPosition(view).Y-origin.Y;
-        if(pressedAt.HasValue && Math.Abs(distance)>DeadZone) movedWhilePressed=true;
-        double next=Advance(offset,distance,clock.Elapsed.TotalSeconds,view.ScrollableHeight);
+        UpdateMotion(Distance(Mouse.GetPosition(view).Y),true);
+    }
+
+    private void UpdateMotion(double distance,bool frame)
+    {
+        int nextDirection=Math.Sign(distance);
+        double next;
+        if(nextDirection!=direction)
+        {
+            direction=nextDirection;
+            if(direction==0) return;
+            if(pressedAt.HasValue) movedWhilePressed=true;
+            // Queue one visible step before layout on start or reversal. Further
+            // movement uses elapsed time, independent of mouse polling frequency.
+            next=Math.Clamp(offset+direction,0,view.ScrollableHeight);
+        }
+        else
+        {
+            if(!frame || direction==0) return;
+            next=Advance(offset,distance,clock.Elapsed.TotalSeconds,view.ScrollableHeight);
+        }
         clock.Restart();
         if(next!=offset) view.ScrollToVerticalOffset(offset=next);
     }
@@ -168,6 +192,7 @@ internal sealed class WheelScroll : Adorner
         view.LostMouseCapture-=Cancel;
         view.PreviewMouseWheel-=Cancel;
         view.PreviewMouseUp-=Release;
+        view.PreviewMouseMove-=PointerMoved;
         view.QueryCursor-=CursorForPan;
         if(window!=null) window.Deactivated-=Cancel;
         layer?.Remove(this);

@@ -72,7 +72,7 @@ In formatted view, click a local picture link to preview the image. The picture 
 
 Scroll with the mouse wheel in either view. Each notch moves about four lines of Markdown at the default Windows wheel setting. **Ctrl+wheel** changes the zoom in a note.
 
-Middle-click in a scrollable area and move your mouse above or below the marker. Move farther to scroll faster. Click again or press **Esc** to stop. Another middle-click starts scrolling again, even if you move the mouse during the click. For temporary scrolling, hold the wheel button for at least 0.4 seconds while moving, then release to stop.
+Middle-click in a scrollable area. Scrolling begins as soon as you move up or down. Move farther from the marker to scroll faster, or return to its center to pause. Click again or press **Esc** to stop. Another middle-click starts scrolling again, even if you move the mouse during the click. For temporary scrolling, hold the wheel button for at least 0.4 seconds while moving, then release to stop.
 
 Markdown view highlights headings, list and task markers, emphasis, inline code, links, quotes and table separators. Fenced code blocks have basic highlighting for common keywords, strings, numbers and comments. Wrapped lines share one line number. Highlighting does not change the file.
 
