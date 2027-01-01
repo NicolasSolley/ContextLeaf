@@ -22,6 +22,12 @@ These examples use a fictional trail guide and everyday notes. Click any image t
 | --- | --- |
 | [![Find recently edited notes](screenshots/recent-notes.png)](screenshots/recent-notes.png) | [![Keep favorites together](screenshots/favorites.png)](screenshots/favorites.png) |
 
+## Project folders
+
+The double chevrons beside **+** collapse all folders when they point up and expand all folders when they point down. They stay in the same spot as the list grows.
+
+[![Collapse all and Expand all in dark and light themes](screenshots/folder-controls.png)](screenshots/folder-controls.png)
+
 ## Finding and organizing
 
 | Search inside a note | Select multiple notes in the sidebar |

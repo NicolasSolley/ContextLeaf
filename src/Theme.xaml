@@ -14,8 +14,8 @@
     <x:Static x:Key="PaneHeader" Member="local:Palette.PaneHeader"/>
     <x:Static x:Key="EmptyPane" Member="local:Palette.EmptyPane"/>
     <x:Static x:Key="SidebarRule" Member="local:Palette.SidebarRule"/>
-    <Geometry x:Key="CollapseIcon">M3,2 L8,6 13,2 M3,14 L8,10 13,14</Geometry>
-    <Geometry x:Key="ExpandIcon">M3,6 L8,2 13,6 M3,10 L8,14 13,10</Geometry>
+    <Geometry x:Key="CollapseIcon">M3,7.5 L8,3 13,7.5 M3,13 L8,8.5 13,13</Geometry>
+    <Geometry x:Key="ExpandIcon">M3,3 L8,7.5 13,3 M3,8.5 L8,13 13,8.5</Geometry>
     <Style x:Key="SidebarHeading" TargetType="TextBlock">
         <Setter Property="FontSize" Value="16.09"/>
         <Setter Property="Foreground" Value="{x:Static local:Palette.SidebarHeading}"/>

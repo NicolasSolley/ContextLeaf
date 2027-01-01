@@ -90,7 +90,7 @@ Choose **+** beside Projects and select **New folder**. Inside a folder, choose 
 
 The toolbar shows the immediate folder name beside the tabs. Hover over the name to see the full folder path. Unfiled notes have no folder label.
 
-The chevrons beside **+** switch between **Collapse all** and **Expand all**, including nested folders. While your pointer is over the list, ContextLeaf waits to reorder folders and unfiled notes. Edit indicators still update immediately.
+Beside **+**, the double chevrons point up for **Collapse all** and down for **Expand all**. Both actions include nested folders. While your pointer is over the list, ContextLeaf waits to reorder folders and unfiled notes. Edit indicators still update immediately.
 
 **Unfiled notes** shows the first 10 notes outside folders. **Show all** tells you how many more notes you can reveal. Click it to scroll through the rest or **Show less** to collapse the list. Search includes the whole library. Results highlight matches and show a short excerpt with the folder path. Hover over a long name to see the complete name and folder path.
 

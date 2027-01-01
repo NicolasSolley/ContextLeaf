@@ -86,17 +86,7 @@
                 <Border x:Name="ProjectsDrop" Background="Transparent" Margin="13.4,8" CornerRadius="6"/>
                 <TextBlock x:Name="LibraryLabel" Text="Projects" Style="{StaticResource SidebarHeading}"
                            Margin="28.15,4,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
-                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                    <StackPanel.Style>
-                        <Style TargetType="StackPanel">
-                            <Setter Property="Margin" Value="0,4,3,0"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility,ElementName=LibraryScroll}" Value="Visible">
-                                    <Setter Property="Margin" Value="0,4,13,0"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </StackPanel.Style>
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Margin="0,4,13,0">
                     <Button x:Name="ToggleFolders" Style="{StaticResource Tool}" Width="30" Height="32"
                             Visibility="Collapsed" Click="ToggleFoldersClick">
                         <Path x:Name="FolderArrows" Width="16" Height="16" Stroke="{StaticResource DimIcon}"
@@ -121,7 +111,19 @@
             </Border>
             <ScrollViewer Grid.Row="9" x:Name="LibraryScroll" Background="Transparent" HorizontalScrollBarVisibility="Disabled" MouseLeave="LibraryMouseLeave"
                           VerticalScrollBarVisibility="Auto" Focusable="False">
-                <local:LibraryPanel x:Name="Library"/>
+                <local:LibraryPanel x:Name="Library">
+                    <!-- Reserve the 10px scrollbar width so folder controls stay aligned with Add. -->
+                    <local:LibraryPanel.Style>
+                        <Style TargetType="local:LibraryPanel">
+                            <Setter Property="Margin" Value="0,0,10,0"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility,ElementName=LibraryScroll}" Value="Visible">
+                                    <Setter Property="Margin" Value="0"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </local:LibraryPanel.Style>
+                </local:LibraryPanel>
             </ScrollViewer>
             <Button Grid.Row="10" x:Name="Settings" Style="{StaticResource SideButton}" Click="SettingsClick" VerticalAlignment="Top">
                 <DockPanel>
